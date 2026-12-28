@@ -67,6 +67,37 @@ final class Casa {
         v.setCompoundDrawablesRelativeWithIntrinsicBounds(icon,0,0,0);
         v.setOnClickListener(b->r.run());
     }
+    void bienvenida(){
+        if(a.isFinishing()||a.isDestroyed()||prefs.getBoolean("bienvenida",false))return;
+        Midnight m=new Midnight(a,"Inicio Figueroa-593");
+        TextView intro=m.text("Usa las flechas para recorrer tus apps y pulsa OK para abrirlas. Pulsa arriba para cambiar el fondo o abrir Ajustes.",16,Color.WHITE);
+        intro.setPadding(m.dp(7),0,m.dp(7),m.dp(16));
+        m.box.addView(intro);
+        m.d.setOnCancelListener(d->prefs.edit().putBoolean("bienvenida",true).apply());
+        m.rows(new String[]{"Probar sin cambiar el inicio","Elegir inicio predeterminado","Ayuda de instalación"},null,null,null,0,null,i->{
+            if(i==2){
+                new AlertDialog.Builder(a).setTitle("Usar el botón Inicio")
+                    .setMessage("Elige Inicio Figueroa-593 y pulsa Siempre si la TV lo permite. Si el fabricante bloquea esa opción, abre la app desde Aplicaciones. Para volver al inicio anterior, selecciónalo en Ajustes → Aplicaciones predeterminadas.")
+                    .setPositiveButton("Volver",null).setOnDismissListener(d->bienvenida()).show();
+                return;
+            }
+            prefs.edit().putBoolean("bienvenida",true).apply();
+            if(i==0)return;
+            if(android.os.Build.VERSION.SDK_INT>=29){
+                android.app.role.RoleManager roles=a.getSystemService(android.app.role.RoleManager.class);
+                String home=android.app.role.RoleManager.ROLE_HOME;
+                if(roles!=null&&roles.isRoleAvailable(home)){
+                    if(roles.isRoleHeld(home))return;
+                    try{a.startActivityForResult(roles.createRequestRoleIntent(home),593);return;}
+                    catch(ActivityNotFoundException|SecurityException ignored){}
+                }
+            }
+            try{a.startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));}
+            catch(ActivityNotFoundException|SecurityException ex){
+                msg("Puedes abrir Inicio Figueroa-593 desde Aplicaciones en esta TV.");
+            }
+        });
+    }
     void panel(){
         Midnight m=new Midnight(a,"Personalizar");
         m.rows(new String[]{"Fondo de pantalla","Protector de pantalla","Tipografía","Restaurar Google TV"},

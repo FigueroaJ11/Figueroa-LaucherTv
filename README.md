@@ -4,6 +4,12 @@
 
 # Inicio Figueroa-593
 
+[Descargar APK firmado](https://figueroa-plataforma.vercel.app/figueroa.apk) · [Instalación con Downloader](https://figueroa-plataforma.vercel.app/#/plataformas)
+
+La edición pública 3.9.0 usa el identificador `com.gathin.tvhome.figueroa593`. Se instala por separado de la versión de prueba. Al abrirla por primera vez puedes probarla o solicitar el cambio de inicio si la TV lo permite.
+
+Para compilar la edición pública ejecuta `gradlew assembleRelease testReleaseUnitTest`. El APK optimizado se genera sin firmar. Las actualizaciones requieren la misma clave privada de distribución y un código de versión mayor.
+
 Lanzador en español para Android TV y Google TV. El carrusel muestra cinco aplicaciones y destaca la seleccionada en el centro. Puedes recorrerlo en ambas direcciones sin detenerte en los extremos.
 
 ## Uso con el mando
