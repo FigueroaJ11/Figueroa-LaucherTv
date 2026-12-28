@@ -25,6 +25,21 @@ Selecciona **Subir foto desde el móvil** en la galería. Conecta el móvil y el
 
 **Eliminar imagen** pide confirmación y borra solo la copia del lanzador. Al borrar el fondo activo se aplica Aurora fija. Al desinstalar el lanzador se pierde la galería local.
 
+## Botón de configuración del mando
+
+Inicio reconoce las teclas de notificaciones (83) y ajustes (176) como accesos a Configuración. En algunos mandos, el botón de notificaciones también abrirá Ajustes.
+
+Si el botón falla dentro de otras aplicaciones, abre **Configuración → Accesibilidad → Botón Inicio** y activa el servicio de Inicio Figueroa-593. El servicio puede recibir pulsaciones en otras aplicaciones. Puedes desactivarlo en el mismo menú. La disponibilidad depende del televisor.
+
+## Privacidad y TV en vivo
+
+Estos ajustes son opcionales y se aplican en cada televisor. Instalar el APK no cambia los permisos del sistema ni desactiva aplicaciones.
+
+- En **Configuración → Privacidad → Ubicación**, desactiva **Estado de ubicación** y, si aparece, **Búsqueda siempre disponible**. Las solicitudes recientes muestran un historial.
+- En **Privacidad**, desactiva el acceso al micrófono y a la cámara. Puedes reactivarlos en el mismo menú cuando los necesites.
+- En **Configuración → Aplicaciones → Google**, puedes desinstalar las actualizaciones y desactivar la aplicación. Esto puede impedir la búsqueda y el uso del Asistente. Para recuperarlos, habilita Google, actualízala desde Play Store y permite el micrófono si usas la voz.
+- En **Configuración → Aplicaciones → TV en vivo**, elige **Forzar detención** para cerrarla temporalmente. Puede volver a iniciarse al usar el sintonizador.
+
 ## Compilación
 
 Se necesitan JDK 17 y Android SDK 34 con Build Tools 34.0.0. Define `JAVA_HOME` y `ANDROID_HOME` o abre el proyecto en Android Studio. El mínimo de instalación es Android 8.0 (API 26). La personalización se ha probado en Google TV 14, placa Changhong DVB64.
