@@ -21,10 +21,11 @@ final class Casa {
         prefs=a.getSharedPreferences("casa",0);
         file=new File(a.getFilesDir(),prefs.getString("fotoActiva","foto.jpg"));
         bg=new Fondo(a);
+        bg.tonos(prefs.getInt("izq",0xff093952),prefs.getInt("der",0xff281652));
         root.addView(bg,root.indexOfChild(a.findViewById(R.id.sky))+1,new FrameLayout.LayoutParams(-1,-1));
         tipo(prefs.getInt("tipo",5));
         bg.mode=prefs.getInt("fondo",0);
-        if(bg.mode>=3){
+        if(bg.esFoto()){
             if(file.isFile())cargar();
             else cambiar(1);
         }
@@ -68,28 +69,83 @@ final class Casa {
     }
     void panel(){
         Midnight m=new Midnight(a,"Personalizar");
-        m.rows(new String[]{"Fondo de pantalla","Tipografía","Restaurar Google TV"},
+        m.rows(new String[]{"Fondo de pantalla","Protector de pantalla","Tipografía","Restaurar Google TV"},
             null,
-            new android.graphics.drawable.Drawable[]{a.getDrawable(R.drawable.ft_photo),a.getDrawable(R.drawable.ft_type),a.getDrawable(R.drawable.ft_return)},
+            new android.graphics.drawable.Drawable[]{a.getDrawable(R.drawable.ft_photo),a.getDrawable(R.drawable.ft_ambient),a.getDrawable(R.drawable.ft_type),a.getDrawable(R.drawable.ft_return)},
             null,0,null,i->{
                 if(i==0)fondos();
-                else if(i==1)letras();
+                else if(i==1)protector();
+                else if(i==2)letras();
                 else a.startActivity(new Intent(a,ReturnActivity.class));
             });
     }
+    void protector(){
+        try{
+            a.startActivity(new Intent("dreamx.two.panel.SETTINGS")
+                .setPackage("com.google.android.apps.tv.dreamx")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }catch(ActivityNotFoundException|SecurityException ignored){
+            // Otros televisores usan el selector estándar de Android.
+        }
+        try{
+            a.startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }catch(ActivityNotFoundException|SecurityException ex){
+            msg("En Configuración abre Sistema → Modo ambiente → Fuente");
+            try{a.startActivity(new Intent(Settings.ACTION_SETTINGS));}
+            catch(ActivityNotFoundException|SecurityException unavailable){panel();}
+        }
+    }
     void fondos(){
-        boolean photo=file.exists();
-        String[] labels=photo?new String[]{"Elegir foto de la TV","Aurora fija","Aurora animada","Negro","Mi foto fija","Mi foto animada"}
-            :new String[]{"Elegir foto de la TV","Aurora fija","Aurora animada","Negro"};
+        String[] labels={"Elegir foto de la TV","Fondos de colores"};
         Midnight menu=new Midnight(a,"Fondo de pantalla");
         menu.back=this::panel;
         menu.rows(labels,null,null,null,0,null,i->{
             if(i==0)galeria();
-            else if(i==1)cambiar(1);
-            else if(i==2)cambiar(2);
-            else if(i==3)cambiar(0);
-            else {cambiar(i-1);if(bg.photo==null)cargar();}
+            else colores();
         });
+    }
+    void colores(){
+        Midnight menu=new Midnight(a,"Fondos de colores");
+        menu.back=this::fondos;
+        menu.rows(new String[]{"Aurora fija","Aurora animada","Negro","Personalizar"},null,null,null,0,null,i->{
+            if(i==3)personalizar();
+            else cambiar((i+1)%3);
+        });
+    }
+    void personalizar(){
+        Midnight menu=new Midnight(a,"Personalizar colores");
+        Fondo muestra=new Fondo(a);
+        muestra.mode=5;
+        menu.box.addView(muestra,-1,menu.dp(94));
+        int[] tonos={prefs.getInt("izq",0xff093952),prefs.getInt("der",0xff281652)};
+        muestra.tonos(tonos[0],tonos[1]);
+        for(int i=0;i<2;i++){
+            final int lado=i;
+            float[] hsv=new float[3];
+            Color.colorToHSV(tonos[i],hsv);
+            menu.box.addView(menu.text(i==0?"Color izquierdo":"Color derecho",15,Color.WHITE));
+            SeekBar barra=new SeekBar(a);
+            barra.setMax(359);barra.setProgress(Math.round(hsv[0]));
+            barra.setKeyProgressIncrement(5);
+            barra.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onProgressChanged(SeekBar v,int valor,boolean usuario){
+                    hsv[0]=valor;
+                    tonos[lado]=Color.HSVToColor(hsv);
+                    muestra.tonos(tonos[0],tonos[1]);muestra.invalidate();
+                }
+                public void onStartTrackingTouch(SeekBar v){}
+                public void onStopTrackingTouch(SeekBar v){}
+            });
+            menu.box.addView(barra,-1,menu.dp(38));
+        }
+        menu.d.setOnCancelListener(d->colores());
+        menu.rows(new String[]{"Aplicar fijo","Aplicar animado"},null,null,null,0,null,i->{
+            prefs.edit().putInt("izq",tonos[0]).putInt("der",tonos[1]).apply();
+            bg.tonos(tonos[0],tonos[1]);
+            cambiar(5+i);
+        });
+        menu.box.getChildAt(3).requestFocus();
     }
     void cambiar(int mode){
         prefs.edit().putInt("fondo",mode).apply();
@@ -112,19 +168,27 @@ final class Casa {
         File[] files=a.getFilesDir().listFiles((dir,name)->name.equals("foto.jpg")||name.matches("fondo-[0-9a-f-]+[.]jpg"));
         if(files==null)files=new File[0];
         Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());
-        int start=page*4;
+        boolean acceso=file.isFile();
+        int offset=acceso?3:1;
+        int count=acceso?2:4;
+        int start=page*count;
         if(start>0&&start>=files.length){galeria();return;}
-        final File[] photos=Arrays.copyOfRange(files,start,Math.min(start+4,files.length));
+        final File[] photos=Arrays.copyOfRange(files,start,Math.min(start+count,files.length));
         boolean more=start+photos.length<files.length;
         Midnight m=new Midnight(a,"Fotos de la TV");
-        String[] labels=new String[photos.length+1+(more?1:0)],hints=new String[labels.length];
+        String[] labels=new String[photos.length+offset+(more?1:0)],hints=new String[labels.length];
         labels[0]="Subir foto desde el móvil";
         hints[0]="Escanea el código QR en la misma red Wi-Fi";
         android.graphics.drawable.Drawable[] icons=new android.graphics.drawable.Drawable[labels.length];
         icons[0]=a.getDrawable(R.drawable.ft_photo);
+        if(acceso){
+            labels[1]="Mi foto fija";labels[2]="Mi foto animada";
+            icons[1]=a.getDrawable(R.drawable.ft_photo);
+            icons[2]=a.getDrawable(R.drawable.ft_photo);
+        }
         for(int i=0;i<photos.length;i++){
-            labels[i+1]=photos[i].equals(file)&&bg.mode>=3?"Fondo actual":"Foto "+(files.length-start-i);
-            hints[i+1]=new java.text.SimpleDateFormat("dd MMM yyyy  ·  HH:mm",new Locale("es")).format(new Date(photos[i].lastModified()));
+            labels[i+offset]=photos[i].equals(file)&&bg.esFoto()?"Fondo actual":"Foto "+(files.length-start-i);
+            hints[i+offset]=new java.text.SimpleDateFormat("dd MMM yyyy  ·  HH:mm",new Locale("es")).format(new Date(photos[i].lastModified()));
         }
         if(more){
             labels[labels.length-1]="Más fotos";
@@ -134,8 +198,9 @@ final class Casa {
         m.back=()->{if(page>0)galeria(page-1);else fondos();};
         m.rows(labels,hints,icons,null,0,null,i->{
             if(i==0){enviar();return;}
-            if(i>photos.length){galeria(page+1);return;}
-            File selected=photos[i-1];
+            if(i<offset){cambiar(i+2);if(bg.photo==null)cargar();return;}
+            if(i>=offset+photos.length){galeria(page+1);return;}
+            File selected=photos[i-offset];
             new Thread(()->{
                 Bitmap b=BitmapFactory.decodeFile(selected.getPath());
                 a.runOnUiThread(()->{
@@ -148,7 +213,7 @@ final class Casa {
         new Thread(()->{
             for(int i=0;i<photos.length;i++){
                 if(!m.loading)return;
-                final int index=i+1;
+                final int index=i+offset;
                 BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=8;
                 Bitmap thumb=BitmapFactory.decodeFile(photos[i].getPath(),opts);
                 if(thumb!=null)a.runOnUiThread(()->{if(m.loading)m.thumbs.get(index).setImageBitmap(thumb);});
@@ -196,7 +261,7 @@ final class Casa {
         imagen.setImageBitmap(foto);
         imagen.setScaleType(ImageView.ScaleType.FIT_CENTER);
         m.box.addView(imagen,-1,m.dp(136));
-        boolean actual=seleccion.equals(file)&&bg.mode>=3;
+        boolean actual=seleccion.equals(file)&&bg.esFoto();
         TextView aviso=m.text("Se borrará solo la copia de la TV. No se puede deshacer."
             +(actual?" El fondo cambiará a Aurora fija.":""),15,Color.WHITE);
         aviso.setPadding(m.dp(10),m.dp(12),m.dp(10),m.dp(12));
@@ -213,7 +278,7 @@ final class Casa {
             }
             if(seleccion.equals(file)){
                 bg.photo=null;
-                if(bg.mode>=3)cambiar(1);
+                if(bg.esFoto())cambiar(1);
                 prefs.edit().remove("fotoActiva").apply();
                 file=new File(a.getFilesDir(),"foto.jpg");
             }
@@ -231,6 +296,12 @@ final class Casa {
     }
     static class Fondo extends View{
         int mode; boolean play; Bitmap photo;
+        boolean esFoto(){return mode==3||mode==4;}
+        Shader izquierda,derecha;
+        void tonos(int l,int r){
+            izquierda=new RadialGradient(0,0,1,l,l&0xffffff,Shader.TileMode.CLAMP);
+            derecha=new RadialGradient(0,0,1,r,r&0xffffff,Shader.TileMode.CLAMP);
+        }
         final Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);
         final RectF rect=new RectF();
         final Shader glow=new RadialGradient(0,0,1,0xff093952,0x00168693,Shader.TileMode.CLAMP);
@@ -244,19 +315,19 @@ final class Casa {
         protected void onDraw(Canvas c){
             if(mode==0)return;
             float w=getWidth(),h=getHeight();
-            boolean motion=mode==2||mode==4;
+            boolean motion=mode==2||mode==4||mode==6;
             float t=motion?(float)(android.os.SystemClock.uptimeMillis()%60000*2*Math.PI/60000):0;
             float x=(float)Math.sin(t),y=(float)Math.cos(t);
-            if(mode<3){
+            if(!esFoto()){
                 c.drawColor(0xff030612);
-                luz(c,glow,w*(.14f+.24f*x),h*(.45f+.15f*y),w*.8f);
-                luz(c,violet,w*(.81f-.15f*y),h*(.55f+.25f*x),w*.61f);
+                luz(c,mode>=5?izquierda:glow,w*(.14f+.24f*x),h*(.45f+.15f*y),w*.8f);
+                luz(c,mode>=5?derecha:violet,w*(.81f-.15f*y),h*(.55f+.25f*x),w*.61f);
             }else if(photo!=null){
                 float z=Math.max(w/photo.getWidth(),h/photo.getHeight())*(mode==4?1.08f+.035f*y:1);
                 float dw=z*photo.getWidth(),dh=z*photo.getHeight(),left=(w-dw)*(.5f+.25f*x);
                 rect.set(left,(h-dh)/2,left+dw,(h+dh)/2);c.drawBitmap(photo,null,rect,p);
             }
-            if(mode>=3)c.drawColor(0x73000000);
+            if(esFoto())c.drawColor(0x73000000);
             if(play&&motion&&isShown())postInvalidateDelayed(66);
         }
     }

@@ -62,7 +62,7 @@ final class Midnight {
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iv.getLayoutParams().width=dp(48);iv.getLayoutParams().height=dp(28);
             }
-            if(hints!=null&&pos>0){
+            if(hints!=null&&pos>0&&hints[i]!=null){
                 TextView sub=row.findViewById(R.id.status);
                 sub.setText(hints[i]);sub.setVisibility(View.VISIBLE);
             }

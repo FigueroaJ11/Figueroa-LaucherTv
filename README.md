@@ -16,6 +16,8 @@ Lanzador en español para Android TV y Google TV. El carrusel muestra cinco apli
 | Abrir Entradas, Wi-Fi, Fotos o Configuración | Arriba |
 | Cambiar de fuente | Fotos → Tipografía |
 | Cambiar o eliminar un fondo | Fotos → Fondo de pantalla → Elegir foto de la TV |
+| Ajustar los dos tonos y elegir fondo fijo o animado | Fotos → Fondo de pantalla → Fondos de colores → Personalizar |
+| Elegir la fuente del protector en Google TV | Fotos → Protector de pantalla → Fuente |
 
 ### Fondos personales
 
