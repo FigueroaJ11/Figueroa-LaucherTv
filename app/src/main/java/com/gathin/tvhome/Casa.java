@@ -74,40 +74,86 @@ final class Casa {
         intro.setPadding(m.dp(7),0,m.dp(7),m.dp(16));
         m.box.addView(intro);
         m.d.setOnCancelListener(d->prefs.edit().putBoolean("bienvenida",true).apply());
-        m.rows(new String[]{"Probar sin cambiar el inicio","Elegir inicio predeterminado","Ayuda de instalación"},null,null,null,0,null,i->{
-            if(i==2){
-                new AlertDialog.Builder(a).setTitle("Usar el botón Inicio")
-                    .setMessage("Elige Inicio Figueroa-593 y pulsa Siempre si la TV lo permite. Si el fabricante bloquea esa opción, abre la app desde Aplicaciones. Para volver al inicio anterior, selecciónalo en Ajustes → Aplicaciones predeterminadas.")
-                    .setPositiveButton("Volver",null).setOnDismissListener(d->bienvenida()).show();
-                return;
-            }
+        m.rows(new String[]{"Probar sin cambiar el inicio","Elegir inicio predeterminado","Configuración avanzada"},null,null,null,0,null,i->{
             prefs.edit().putBoolean("bienvenida",true).apply();
             if(i==0)return;
+            if(i==2)avanzada();else elegirInicio();
+        });
+    }
+    boolean principal(){
+        ResolveInfo r=a.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_HOME),PackageManager.MATCH_DEFAULT_ONLY);
+        return r!=null&&r.activityInfo!=null&&a.getPackageName().equals(r.activityInfo.packageName);
+    }
+    boolean comprobarInicio;
+    void elegirInicio(){
+            if(principal()){msg("Figueroa ya es el inicio predeterminado");return;}
+            comprobarInicio=true;
             if(android.os.Build.VERSION.SDK_INT>=29){
                 android.app.role.RoleManager roles=a.getSystemService(android.app.role.RoleManager.class);
                 String home=android.app.role.RoleManager.ROLE_HOME;
                 if(roles!=null&&roles.isRoleAvailable(home)){
-                    if(roles.isRoleHeld(home))return;
+                    if(roles.isRoleHeld(home)){selector();return;}
                     try{a.startActivityForResult(roles.createRequestRoleIntent(home),593);return;}
                     catch(ActivityNotFoundException|SecurityException ignored){}
                 }
             }
-            try{a.startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));}
-            catch(ActivityNotFoundException|SecurityException ex){
-                msg("Puedes abrir Inicio Figueroa-593 desde Aplicaciones en esta TV.");
-            }
-        });
+            selector();
+    }
+    void selector(){
+        comprobarInicio=true;
+        ajustes(Settings.ACTION_HOME_SETTINGS,"Aplicaciones → Aplicaciones predeterminadas → Inicio");
+    }
+    void ajustes(String accion,String ruta){
+        Intent intent=new Intent(accion);
+        ResolveInfo r=a.getPackageManager().resolveActivity(intent,PackageManager.MATCH_DEFAULT_ONLY);
+        if(r!=null&&r.activityInfo!=null&&!r.activityInfo.packageName.endsWith("frameworkpackagestubs")){
+            try{a.startActivity(intent);return;}
+            catch(ActivityNotFoundException|SecurityException ignored){}
+        }
+        msg("Busca en Ajustes → "+ruta+". La disponibilidad depende de la TV.");
+        try{a.startActivity(new Intent(Settings.ACTION_SETTINGS));}
+        catch(ActivityNotFoundException|SecurityException ignored){comprobarInicio=false;}
+    }
+    void anterior(){
+        new AlertDialog.Builder(a).setTitle("Volver al inicio anterior")
+            .setMessage("Selecciona Google TV o el inicio del fabricante y pulsa Siempre si aparece. Si está desactivado, habilítalo primero en Aplicaciones. Comprueba el botón Inicio antes de desinstalar Figueroa.")
+            .setPositiveButton("Elegir inicio",(d,i)->selector())
+            .setNeutralButton("Aplicaciones",(d,i)->apps()).setNegativeButton("Cancelar",null).show();
+    }
+    void apps(){
+        ajustes(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS,"Aplicaciones → Ver todas");
+    }
+    void avanzada(){
+        String estado=principal()?"Figueroa es el inicio predeterminado":"Figueroa no figura como inicio predeterminado";
+        new AlertDialog.Builder(a).setTitle(estado)
+            .setItems(new String[]{"Usar Figueroa al pulsar Inicio","Gestionar aplicaciones","Ubicación","Micrófono y cámara","Configurar el mando","Volver al inicio anterior"},(d,i)->{
+                switch(i){
+                    case 0:elegirInicio();break;
+                    case 1:new AlertDialog.Builder(a).setTitle("Elegir aplicaciones")
+                        .setMessage("Abre la ficha de cada app que no uses y selecciona Desactivar si está disponible. Puedes volver a habilitarla en la misma ficha. Conserva el inicio original, las entradas y los servicios del sistema.")
+                        .setPositiveButton("Ver aplicaciones",(v,j)->apps()).setNegativeButton("Cancelar",null).show();break;
+                    case 2:ajustes(Settings.ACTION_LOCATION_SOURCE_SETTINGS,"Privacidad → Ubicación");break;
+                    case 3:ajustes(Settings.ACTION_PRIVACY_SETTINGS,"Privacidad → Micrófono o Cámara");break;
+                    case 4:new AlertDialog.Builder(a).setTitle("Botón de configuración")
+                        .setMessage("Si el botón falla dentro de otras apps, puedes activar Botón Inicio en Accesibilidad. El servicio recibe las pulsaciones del mando también fuera de Figueroa.")
+                        .setPositiveButton("Accesibilidad",(v,j)->ajustes(Settings.ACTION_ACCESSIBILITY_SETTINGS,"Accesibilidad"))
+                        .setNegativeButton("Cancelar",null).show();break;
+                    case 5:anterior();break;
+                }
+            }).setNegativeButton("Cerrar",null).show();
     }
     void panel(){
         Midnight m=new Midnight(a,"Personalizar");
-        m.rows(new String[]{"Fondo de pantalla","Protector de pantalla","Tipografía","Restaurar Google TV"},
+        m.rows(new String[]{"Fondo de pantalla","Protector de pantalla","Tipografía","Configuración avanzada","Volver al inicio anterior"},
             null,
-            new android.graphics.drawable.Drawable[]{a.getDrawable(R.drawable.ft_photo),a.getDrawable(R.drawable.ft_ambient),a.getDrawable(R.drawable.ft_type),a.getDrawable(R.drawable.ft_return)},
+            new android.graphics.drawable.Drawable[]{a.getDrawable(R.drawable.ft_photo),a.getDrawable(R.drawable.ft_ambient),a.getDrawable(R.drawable.ft_type),a.getDrawable(android.R.drawable.ic_menu_preferences),a.getDrawable(R.drawable.ft_return)},
             null,0,null,i->{
                 if(i==0)fondos();
                 else if(i==1)protector();
                 else if(i==2)letras();
-                else a.startActivity(new Intent(a,ReturnActivity.class));
+                else if(i==3)avanzada();
+                else anterior();
             });
     }
     void protector(){
@@ -318,6 +364,10 @@ final class Casa {
         });
     }
     void activa(boolean v){
+        if(v&&comprobarInicio){
+            comprobarInicio=false;
+            msg(principal()?"Figueroa es el inicio predeterminado":"Figueroa no figura como inicio predeterminado. Puedes abrirlo desde Aplicaciones.");
+        }
         if(!v&&transfer!=null){transfer.close();transfer=null;}
         bg.play=v;if(v)bg.invalidate();
     }

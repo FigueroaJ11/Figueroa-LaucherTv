@@ -6,7 +6,7 @@
 
 [Descargar APK firmado](https://figueroa-plataforma.vercel.app/figueroa.apk) · [Instalación con Downloader](https://figueroa-plataforma.vercel.app/#/plataformas)
 
-La edición pública 3.9.0 usa el identificador `com.gathin.tvhome.figueroa593`. Se instala por separado de la versión de prueba. Al abrirla por primera vez puedes probarla o solicitar el cambio de inicio si la TV lo permite.
+La edición pública 3.10.0 usa el identificador `com.gathin.tvhome.figueroa593`. Se instala por separado de la versión de prueba. Al abrirla por primera vez puedes probarla o solicitar el cambio de inicio si la TV lo permite.
 
 Para compilar la edición pública ejecuta `gradlew assembleRelease testReleaseUnitTest`. El APK optimizado se genera sin firmar. Las actualizaciones requieren la misma clave privada de distribución y un código de versión mayor.
 
@@ -72,7 +72,7 @@ Comprueba el botón Inicio, las entradas y el mando antes de elegir un inicio pr
 
 ## Recuperación y depuración
 
-La opción Restaurar Google TV está adaptada a la configuración original de la placa DVB64. Revisa cada aplicación antes de habilitarla. El script `restaurar.ps1` requiere los archivos privados originales de esa TV, incluidos `backup/properties.txt`, `backup/disabled-0.txt` y `cambios.txt`. El marcador `inicio-modificado` habilita el paso que devuelve Inicio a Google TV. No se distribuyen esos archivos. Verifica que el inicio original funciona antes de desinstalar este lanzador.
+Desde Fotos → Configuración avanzada puedes comprobar el inicio predeterminado, gestionar aplicaciones y abrir los controles de privacidad. Para cambiar de lanzador, usa Volver al inicio anterior. El procedimiento por ordenador es específico de la placa DVB64. Revisa cada aplicación antes de habilitarla. El script `restaurar.ps1` requiere los archivos privados originales de esa TV, incluidos `backup/properties.txt`, `backup/disabled-0.txt` y `cambios.txt`. El marcador `inicio-modificado` habilita el paso que devuelve Inicio a Google TV. No se distribuyen esos archivos. Verifica que el inicio original funciona antes de desinstalar este lanzador.
 
 Al terminar, desactiva la depuración inalámbrica, revoca las autorizaciones y desactiva la depuración USB y de red. Comprueba el puerto inalámbrico antes de reiniciar y el 5555 después con `python adb-closed.py IP PUERTO`. Un tiempo de espera no confirma el cierre.
 
